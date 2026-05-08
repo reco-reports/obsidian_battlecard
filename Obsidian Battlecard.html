@@ -1,0 +1,823 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Reco vs. Obsidian — Battle Card</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Syne:wght@400;600;700;800&family=DM+Sans:ital,wght@0,300;0,400;0,500;1,300&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --reco: #00C48C;
+    --reco-dim: #00916A;
+    --reco-glow: rgba(0,196,140,0.15);
+    --obsidian: #E04B4B;
+    --obsidian-dim: #B03535;
+    --bg: #0B0F0E;
+    --bg2: #111816;
+    --bg3: #162019;
+    --surface: #1A2420;
+    --border: rgba(255,255,255,0.07);
+    --text: #E8F0EE;
+    --muted: #7A9990;
+    --warn: #F5A623;
+    --mono: 'DM Mono', monospace;
+    --head: 'Syne', sans-serif;
+    --body: 'DM Sans', sans-serif;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--body);
+    font-size: 13.5px;
+    line-height: 1.55;
+    min-height: 100vh;
+  }
+
+  /* NAV TABS */
+  .tabs {
+    display: flex;
+    border-bottom: 1px solid var(--border);
+    background: var(--bg);
+    padding: 0 24px;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    backdrop-filter: blur(12px);
+  }
+  .tab {
+    padding: 14px 18px 12px;
+    cursor: pointer;
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--muted);
+    border-bottom: 2px solid transparent;
+    transition: all 0.2s;
+    white-space: nowrap;
+  }
+  .tab:hover { color: var(--text); }
+  .tab.active { color: var(--reco); border-bottom-color: var(--reco); }
+
+  /* PAGE */
+  .page { display: none; padding: 28px 24px 60px; max-width: 1100px; margin: 0 auto; }
+  .page.active { display: block; animation: fadeUp 0.25s ease; }
+  @keyframes fadeUp { from { opacity:0; transform:translateY(8px); } to { opacity:1; transform:translateY(0); } }
+
+  /* HEADER BANNER */
+  .header-banner {
+    background: linear-gradient(135deg, var(--bg3) 0%, #0f1d18 100%);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 24px 28px;
+    margin-bottom: 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+  }
+  .banner-left h1 {
+    font-family: var(--head);
+    font-size: 22px;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    color: #fff;
+  }
+  .banner-left h1 span { color: var(--reco); }
+  .banner-left .sub {
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--muted);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    margin-top: 4px;
+  }
+  .vs-pill {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-family: var(--head);
+    font-weight: 700;
+    font-size: 13px;
+  }
+  .vendor-tag {
+    padding: 6px 14px;
+    border-radius: 6px;
+    font-size: 12px;
+    letter-spacing: 0.04em;
+  }
+  .tag-reco { background: var(--reco-glow); color: var(--reco); border: 1px solid rgba(0,196,140,0.3); }
+  .tag-obs { background: rgba(224,75,75,0.1); color: var(--obsidian); border: 1px solid rgba(224,75,75,0.25); }
+  .tag-vs { color: var(--muted); font-size: 11px; }
+
+  /* SECTION TITLE */
+  .section-title {
+    font-family: var(--mono);
+    font-size: 10px;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 12px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .section-title::after { content:''; flex:1; height:1px; background: var(--border); }
+
+  /* CARDS */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 18px 20px;
+    margin-bottom: 14px;
+  }
+  .card-title {
+    font-family: var(--head);
+    font-weight: 700;
+    font-size: 13px;
+    color: #fff;
+    margin-bottom: 10px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .card-title .badge {
+    font-family: var(--mono);
+    font-size: 9px;
+    padding: 2px 7px;
+    border-radius: 4px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+  .badge-fud { background: rgba(224,75,75,0.15); color: var(--obsidian); border: 1px solid rgba(224,75,75,0.2); }
+  .badge-landmine { background: rgba(245,166,35,0.12); color: var(--warn); border: 1px solid rgba(245,166,35,0.2); }
+  .badge-win { background: var(--reco-glow); color: var(--reco); border: 1px solid rgba(0,196,140,0.25); }
+  .badge-risk { background: rgba(224,75,75,0.12); color: #ff8080; border: 1px solid rgba(224,75,75,0.2); }
+
+  /* CLAIM / REBUTTAL */
+  .claim-block { margin-bottom: 14px; }
+  .claim {
+    background: rgba(224,75,75,0.06);
+    border-left: 3px solid var(--obsidian);
+    padding: 10px 14px;
+    border-radius: 0 6px 6px 0;
+    font-style: italic;
+    color: #ccc;
+    margin-bottom: 8px;
+    font-size: 13px;
+  }
+  .claim .label {
+    font-family: var(--mono);
+    font-size: 9px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--obsidian);
+    font-style: normal;
+    display: block;
+    margin-bottom: 4px;
+  }
+  .rebuttal {
+    background: rgba(0,196,140,0.05);
+    border-left: 3px solid var(--reco);
+    padding: 10px 14px;
+    border-radius: 0 6px 6px 0;
+    color: var(--text);
+    font-size: 13px;
+  }
+  .rebuttal .label {
+    font-family: var(--mono);
+    font-size: 9px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--reco);
+    display: block;
+    margin-bottom: 4px;
+  }
+  .rebuttal strong { color: #fff; }
+
+  /* GRID */
+  .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 14px; }
+  @media (max-width: 680px) { .two-col { grid-template-columns: 1fr; } }
+
+  /* SCORE TABLE */
+  .compare-table { width: 100%; border-collapse: collapse; margin-bottom: 14px; }
+  .compare-table th {
+    font-family: var(--mono);
+    font-size: 10px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    padding: 10px 14px;
+    text-align: left;
+    background: var(--bg2);
+    color: var(--muted);
+  }
+  .compare-table th:nth-child(2) { color: var(--reco); }
+  .compare-table th:nth-child(3) { color: var(--obsidian); }
+  .compare-table td {
+    padding: 9px 14px;
+    border-top: 1px solid var(--border);
+    vertical-align: top;
+    font-size: 12.5px;
+  }
+  .compare-table tr:hover td { background: rgba(255,255,255,0.02); }
+  .compare-table td:first-child { color: var(--muted); font-family: var(--mono); font-size: 11px; }
+  .dot-win::before { content: '✓ '; color: var(--reco); font-weight: 700; }
+  .dot-lose::before { content: '⚠ '; color: var(--obsidian); font-weight: 700; }
+  .dot-partial::before { content: '~ '; color: var(--warn); font-weight: 700; }
+
+  /* INTEL BOX */
+  .intel-box {
+    background: linear-gradient(135deg, rgba(245,166,35,0.06), rgba(245,166,35,0.02));
+    border: 1px solid rgba(245,166,35,0.2);
+    border-radius: 8px;
+    padding: 16px 20px;
+    margin-bottom: 14px;
+  }
+  .intel-box .intel-head {
+    font-family: var(--mono);
+    font-size: 10px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--warn);
+    margin-bottom: 8px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .intel-box p { font-size: 13px; color: var(--text); }
+
+  /* CONFLICT BOX */
+  .conflict-box {
+    background: linear-gradient(135deg, rgba(224,75,75,0.08), rgba(224,75,75,0.02));
+    border: 1px solid rgba(224,75,75,0.25);
+    border-radius: 8px;
+    padding: 18px 20px;
+    margin-bottom: 14px;
+  }
+  .conflict-box .conflict-head {
+    font-family: var(--head);
+    font-weight: 700;
+    font-size: 14px;
+    color: #fff;
+    margin-bottom: 10px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .conflict-head .redpill {
+    background: rgba(224,75,75,0.15);
+    color: var(--obsidian);
+    font-family: var(--mono);
+    font-size: 9px;
+    padding: 2px 8px;
+    border-radius: 4px;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+  }
+
+  /* STAT ROW */
+  .stat-row {
+    display: flex;
+    gap: 12px;
+    margin-bottom: 14px;
+    flex-wrap: wrap;
+  }
+  .stat-chip {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 12px 16px;
+    flex: 1;
+    min-width: 140px;
+  }
+  .stat-chip .num {
+    font-family: var(--head);
+    font-size: 22px;
+    font-weight: 800;
+    color: var(--reco);
+    line-height: 1;
+    margin-bottom: 4px;
+  }
+  .stat-chip .lbl { font-size: 11px; color: var(--muted); }
+
+  /* BULLETS */
+  ul.clean { list-style: none; padding: 0; }
+  ul.clean li {
+    padding: 6px 0 6px 20px;
+    position: relative;
+    color: var(--text);
+    font-size: 13px;
+    border-bottom: 1px solid rgba(255,255,255,0.04);
+  }
+  ul.clean li:last-child { border-bottom: none; }
+  ul.clean li::before { content: '›'; position:absolute; left:0; color: var(--reco); font-weight:700; font-size:15px; line-height:1.3; }
+  ul.clean.red li::before { color: var(--obsidian); }
+  ul.clean li strong { color: #fff; }
+
+  /* QUOTE */
+  .quote-block {
+    background: var(--bg2);
+    border-left: 3px solid var(--reco);
+    padding: 12px 16px;
+    border-radius: 0 6px 6px 0;
+    margin: 10px 0;
+    font-style: italic;
+    color: var(--muted);
+    font-size: 12.5px;
+  }
+  .quote-block .cite {
+    font-style: normal;
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--muted);
+    display: block;
+    margin-top: 6px;
+  }
+
+  /* TAG LINE */
+  .tagline-bar {
+    background: var(--reco-glow);
+    border: 1px solid rgba(0,196,140,0.25);
+    border-radius: 8px;
+    padding: 14px 20px;
+    margin-bottom: 14px;
+    font-family: var(--head);
+    font-weight: 700;
+    font-size: 15px;
+    color: #fff;
+    text-align: center;
+    letter-spacing: -0.01em;
+  }
+  .tagline-bar span { color: var(--reco); }
+
+  /* SCROLLBAR */
+  ::-webkit-scrollbar { width: 6px; }
+  ::-webkit-scrollbar-track { background: var(--bg); }
+  ::-webkit-scrollbar-thumb { background: #2a3632; border-radius: 3px; }
+</style>
+</head>
+<body>
+
+<div class="tabs">
+  <div class="tab active" onclick="showPage('overview')">Overview</div>
+  <div class="tab" onclick="showPage('fud')">FUD Rebuttal</div>
+  <div class="tab" onclick="showPage('objections')">Objections</div>
+  <div class="tab" onclick="showPage('landmines')">Landmines</div>
+  <div class="tab" onclick="showPage('traps')">Traps to Set</div>
+  <div class="tab" onclick="showPage('intel')">Territory Intel</div>
+</div>
+
+<!-- ============================== OVERVIEW ============================== -->
+<div class="page active" id="page-overview">
+  <div class="header-banner">
+    <div class="banner-left">
+      <h1><span>Reco</span> vs. Obsidian Security</h1>
+      <div class="sub">Competitive Battle Card · Mark · April 2026</div>
+    </div>
+    <div class="vs-pill">
+      <span class="vendor-tag tag-reco">Reco</span>
+      <span class="tag-vs">vs</span>
+      <span class="vendor-tag tag-obs">Obsidian</span>
+    </div>
+  </div>
+
+  <div class="tagline-bar">
+    Obsidian = <span>ITDR point tool + browser agent</span>. Reco = <span>full SaaS lifecycle platform</span>, agentless, with real shadow AI coverage.
+  </div>
+
+  <div class="section-title">How to frame this fight</div>
+  <div class="card">
+    <div class="card-title">The One-Sentence Positioning</div>
+    <ul class="clean">
+      <li><strong>Obsidian is an ITDR tool that added a browser extension</strong> to catch up on shadow SaaS. Their browser agent is their growth story right now.</li>
+      <li><strong>Reco is a full SaaS security lifecycle platform</strong> - shadow AI/SaaS discovery, SSPM, identity governance, and ITDR - entirely agentless, covering 175+ apps.</li>
+      <li>Obsidian's shadow discovery is Chrome-first and agent-dependent. Reco discovers shadow AI and SaaS at the <strong>identity layer</strong>, without touching the endpoint.</li>
+      <li>When a CISO asks "what AI tools are my people using?", Reco answers from the SaaS/OAuth layer. Obsidian needs to be installed on every device first.</li>
+    </ul>
+  </div>
+
+  <div class="section-title">Feature comparison</div>
+  <table class="compare-table">
+    <thead>
+      <tr>
+        <th>Capability</th>
+        <th>Reco</th>
+        <th>Obsidian</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>Shadow AI Discovery</td>
+        <td class="dot-win">Agentless, identity-layer, 175+ apps</td>
+        <td class="dot-partial">Browser extension (Chrome-primary); endpoint-dependent</td>
+      </tr>
+      <tr>
+        <td>Shadow SaaS Discovery</td>
+        <td class="dot-win">OAuth/API-based, no endpoint needed</td>
+        <td class="dot-partial">Browser extension + email header scanning; Chrome-biased</td>
+      </tr>
+      <tr>
+        <td>SSPM</td>
+        <td class="dot-win">Advanced, graph-based, dynamic policy engine</td>
+        <td class="dot-partial">Solid for core apps; slower rollout on new apps</td>
+      </tr>
+      <tr>
+        <td>ITDR</td>
+        <td class="dot-win">Behavior-based, graph context, fewer false positives</td>
+        <td class="dot-win">Strong; real-time browser-layer token interception</td>
+      </tr>
+      <tr>
+        <td>Identity/Access Governance</td>
+        <td class="dot-win">Graph-based, cross-SaaS least-privilege</td>
+        <td class="dot-partial">Peer-activity-based privilege; limited cross-SaaS graph</td>
+      </tr>
+      <tr>
+        <td>AI Prompt Governance</td>
+        <td class="dot-win">Shadow AI discovery + access governance</td>
+        <td class="dot-win">Native prompt inspection/redaction via browser extension</td>
+      </tr>
+      <tr>
+        <td>App Integration Speed</td>
+        <td class="dot-win">Days per request; customer-driven</td>
+        <td class="dot-lose">Slow rollout; no delivery SLA</td>
+      </tr>
+      <tr>
+        <td>Agent Required?</td>
+        <td class="dot-win">No — fully agentless</td>
+        <td class="dot-lose">Yes — browser extension required for key capabilities</td>
+      </tr>
+      <tr>
+        <td>False Positive Risk</td>
+        <td class="dot-win">Graph context reduces noise</td>
+        <td class="dot-lose">Cannot distinguish federated apps → FP risk</td>
+      </tr>
+      <tr>
+        <td>Supply Chain Risk (vendor)</td>
+        <td class="dot-win">No agent surface area to attack</td>
+        <td class="dot-lose">Browser extension = supply chain attack vector</td>
+      </tr>
+      <tr>
+        <td>Healthcare/Regulated Verticals</td>
+        <td class="dot-win">Wellstar Health, BHG Financial references</td>
+        <td class="dot-partial">Snowflake, T-Mobile, S&amp;P Global (tech-heavy)</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <div class="section-title">Their funding & momentum (know your opponent)</div>
+  <div class="two-col">
+    <div class="card">
+      <div class="card-title">Obsidian Strengths</div>
+      <ul class="clean red">
+        <li>Strong ITDR — real-time token interception is genuinely differentiated</li>
+        <li>Deloitte Fast 500 #95 (2025) — noticeable growth momentum</li>
+        <li>$90M Series C (Greylock, IVP, Norwest) — well-capitalized</li>
+        <li>Snowflake, T-Mobile, S&amp;P Global logos — enterprise credibility</li>
+        <li>IPO readiness narrative; GTM leadership expansion mid-2025</li>
+        <li>SentinelOne partnership for endpoint + SaaS story</li>
+        <li>100% channel commitment recently announced</li>
+      </ul>
+    </div>
+    <div class="card">
+      <div class="card-title">Obsidian Structural Weaknesses</div>
+      <ul class="clean">
+        <li>Built primarily as ITDR — SSPM and shadow discovery added reactively</li>
+        <li>Browser extension creates agent risk, privacy concerns, supply chain exposure</li>
+        <li>Chrome-first shadow discovery — leaves Firefox, Edge, non-browser SaaS blind</li>
+        <li>False positives from inability to distinguish federated apps</li>
+        <li>Slow app integration roadmap with no delivery commitments</li>
+        <li>Requires SIEM/DLP/XDR add-ons to match Reco's breadth (higher TCO)</li>
+        <li>Basic compliance — behavior/access focused, not regulatory-grade SSPM</li>
+      </ul>
+    </div>
+  </div>
+</div>
+
+<!-- ============================== FUD REBUTTAL ============================== -->
+<div class="page" id="page-fud">
+  <div class="header-banner">
+    <div class="banner-left">
+      <h1>FUD <span>Rebuttal</span></h1>
+      <div class="sub">What Obsidian is saying about Reco — and how to flip it</div>
+    </div>
+  </div>
+
+  <div class="section-title">Direct claims from Obsidian's compare page (reco-ai-vs-obsidian)</div>
+
+  <div class="claim-block">
+    <div class="claim">
+      <span class="label">Obsidian FUD #1</span>
+      "Reco centers on compliance and configuration — lacks real-time threat defense."
+    </div>
+    <div class="rebuttal">
+      <span class="label">Reco Response</span>
+      <strong>This is a product framing from 2023.</strong> Reco's ITDR is behavior-based and graph-contextual — it detects anomalies across the full identity layer, not just configuration drift. The graph gives us <em>context</em> that static rules miss, which means fewer false positives and faster triage. Ask them: how many incidents has Obsidian's real-time extension caught where Reco's API-layer ITDR would have missed it? They'll struggle to answer with data.
+    </div>
+  </div>
+
+  <div class="claim-block">
+    <div class="claim">
+      <span class="label">Obsidian FUD #2</span>
+      "Reco has no native browser-layer defense — can't stop adversary-in-the-middle phishing or token replay in real time."
+    </div>
+    <div class="rebuttal">
+      <span class="label">Reco Response</span>
+      <strong>Flip the question:</strong> do you want to solve AiTM by deploying an agent on every endpoint — adding a new supply chain attack surface — or by hardening the identity and OAuth layer where stolen tokens are actually used? Reco detects token abuse at the SaaS layer. And Obsidian literally published a report in Jan 2026 about malicious Chrome extensions stealing API keys at scale — <em>the attack vector their own extension model creates.</em>
+    </div>
+  </div>
+
+  <div class="claim-block">
+    <div class="claim">
+      <span class="label">Obsidian FUD #3</span>
+      "Reco customers typically add SIEM/XDR for advanced threat defense and DLP for data governance."
+    </div>
+    <div class="rebuttal">
+      <span class="label">Reco Response</span>
+      <strong>Most enterprise security teams already have SIEM/XDR</strong> — Reco integrates with them and enhances signal quality. This isn't a gap, it's a design choice. The real question is: how many additional tools does Obsidian require for the parts of the SaaS lifecycle they don't cover — like shadow AI governance across 175+ apps, or cross-SaaS identity posture management? Obsidian's "unified" story falls apart outside their ITDR core.
+    </div>
+  </div>
+
+  <div class="claim-block">
+    <div class="claim">
+      <span class="label">Obsidian FUD #4</span>
+      "Obsidian provides native AI prompt inspection, redaction, and approved-tool routing. Reco does not offer real-time AI prompt governance."
+    </div>
+    <div class="rebuttal">
+      <span class="label">Reco Response</span>
+      <strong>Reco governs AI at the identity and access layer</strong> — we tell you what AI tools exist in your environment (91% are unmanaged), who's using them, what data they're touching, and whether they should exist at all. Obsidian's prompt inspection only works for tools the extension can see. Shadow AI tools — the ones employees are using without IT knowing — bypass the extension entirely. You can't inspect prompts in tools you don't know exist.
+    </div>
+  </div>
+
+  <div class="claim-block">
+    <div class="claim">
+      <span class="label">Obsidian FUD #5</span>
+      "Reco inventories integrations but offers limited OAuth governance and depends on external tools for enforcement."
+    </div>
+    <div class="rebuttal">
+      <span class="label">Reco Response</span>
+      Reco's identity graph continuously maps OAuth/API integrations across all 175+ connected apps and applies <strong>dynamic, real-time policy</strong> — not static thresholds. Obsidian's own limitation is false positives from not recognizing federated app connections, which leads to noise and alert fatigue. Ask: how many federated apps does your environment have, and how many Obsidian alerts have you chased down that turned out to be nothing?
+    </div>
+  </div>
+
+  <div class="section-title">Website language to be ready for</div>
+  <div class="card">
+    <div class="card-title">Obsidian's "SaaS Intelligence Graph" vs. Reco's graph <span class="badge badge-fud">Watch for this</span></div>
+    <p style="font-size:13px; color:var(--muted); margin-bottom:10px;">Obsidian now uses "SaaS Intelligence Graph" language in competitive pages. This mirrors Reco's core differentiator language. If a prospect says "Obsidian has a graph too," here's the distinction:</p>
+    <ul class="clean">
+      <li>Obsidian's graph is <strong>correlation-focused</strong> — connecting observed events to map kill chains after the fact.</li>
+      <li>Reco's graph is <strong>identity-centric and predictive</strong> — it models all SaaS identities, permissions, and connected apps together and uses that context to reduce false positives before an alert is fired.</li>
+      <li>Practical result: Reco surfaces fewer, higher-confidence signals. Obsidian's static-rule alerts on top of the graph still produce noise, especially on federated apps.</li>
+    </ul>
+  </div>
+</div>
+
+<!-- ============================== OBJECTIONS ============================== -->
+<div class="page" id="page-objections">
+  <div class="header-banner">
+    <div class="banner-left">
+      <h1>Objection <span>Handling</span></h1>
+      <div class="sub">Common questions when Obsidian is already in the conversation</div>
+    </div>
+  </div>
+
+  <div class="claim-block">
+    <div class="claim">
+      <span class="label">Objection</span>
+      "We're already talking to Obsidian and they have strong ITDR. Why do we need Reco too — or instead?"
+    </div>
+    <div class="rebuttal">
+      <span class="label">Reco Response</span>
+      <strong>ITDR is one quarter of the problem.</strong> The other three are: knowing what SaaS and AI tools exist in the first place (shadow discovery), ensuring those tools are configured correctly (SSPM), and governing who has access to what (identity governance). Obsidian built their platform from ITDR outward and they're still filling in the gaps. Reco was designed from the ground up to cover the full lifecycle — that's a different architecture, not just more features.
+    </div>
+  </div>
+
+  <div class="claim-block">
+    <div class="claim">
+      <span class="label">Objection</span>
+      "Obsidian's browser extension gives us real-time protection. That sounds more proactive than Reco."
+    </div>
+    <div class="rebuttal">
+      <span class="label">Reco Response</span>
+      <strong>Two things to unpack.</strong> First, endpoint agents always carry deployment, maintenance, and supply chain risk — Obsidian themselves published research on malicious Chrome extensions in January 2026. You'd be introducing an agent into every managed device and hoping it doesn't become the attack vector. Second, Reco's agentless approach means we catch shadow AI and SaaS <em>at the OAuth/API layer</em> — including tools that employees access on personal devices or non-Chrome browsers, which the Obsidian extension would never see.
+    </div>
+  </div>
+
+  <div class="claim-block">
+    <div class="claim">
+      <span class="label">Objection</span>
+      "Obsidian has been around longer and has bigger enterprise logos like Snowflake and T-Mobile."
+    </div>
+    <div class="rebuttal">
+      <span class="label">Reco Response</span>
+      Snowflake and T-Mobile are tech-forward environments with mature SOC teams that want real-time threat hunting. That's Obsidian's sweet spot. Our reference customers are in regulated industries where shadow AI governance, HIPAA/SOC2 alignment, and cross-SaaS identity risk are top of the stack — Wellstar Health, BHG Financial, Waste Management. The question is: which profile looks more like your environment?
+    </div>
+  </div>
+
+  <div class="claim-block">
+    <div class="claim">
+      <span class="label">Objection</span>
+      "Can't Reco and Obsidian just complement each other?"
+    </div>
+    <div class="rebuttal">
+      <span class="label">Reco Response</span>
+      <strong>There's real overlap.</strong> Both do ITDR, both do SaaS discovery, both touch identity. The honest question is: do you want to manage two vendors, two contracts, and two integrations for capabilities that one platform covers? And when there's an incident, who owns the response — the ITDR vendor or the discovery vendor? Consolidation simplifies accountability. That's part of why customers choose Reco as the SaaS security layer.
+    </div>
+  </div>
+
+  <div class="claim-block">
+    <div class="claim">
+      <span class="label">Objection</span>
+      "Obsidian just got on the Deloitte Fast 500. They clearly have momentum."
+    </div>
+    <div class="rebuttal">
+      <span class="label">Reco Response</span>
+      Fast 500 measures 3-year revenue growth — that's a reflection of where they were, not necessarily where the market is going. The market is shifting from reactive ITDR to proactive AI and SaaS governance. Reco was built for that shift. The question to ask Obsidian: what percentage of their customers are using them for shadow AI governance vs. just ITDR/threat detection? That'll tell you where the real usage is.
+    </div>
+  </div>
+</div>
+
+<!-- ============================== LANDMINES ============================== -->
+<div class="page" id="page-landmines">
+  <div class="header-banner">
+    <div class="banner-left">
+      <h1>Planted <span>Landmines</span></h1>
+      <div class="sub">Things Obsidian reps likely say to prospects about Reco — and how to defuse them</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">🔺 Landmine: "Reco is just a startup, we're IPO-ready" <span class="badge badge-landmine">Landmine</span></div>
+    <div class="rebuttal" style="margin-top:0;">
+      <span class="label">Defuse it</span>
+      Obsidian has been around since 2017 and raised $90M+ — they're still private. Reco is venture-backed and operationally solid with enterprise customers in healthcare, financial services, and logistics. IPO readiness is a story, not a product capability. Ask them for their SOC2 Type II and ISO 27001 reports — we have them.
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">🔺 Landmine: "Reco doesn't have real-time protection" <span class="badge badge-landmine">Landmine</span></div>
+    <div class="rebuttal" style="margin-top:0;">
+      <span class="label">Defuse it</span>
+      Define "real-time." Reco's adaptive policy engine responds dynamically to identity behavior changes in real time — it's not a batch scan. Obsidian's "real-time" advantage is specifically the browser-layer token interception. For SaaS-layer threat detection, posture drift, and identity anomaly detection, both platforms operate on comparable timelines. The difference is Obsidian requires a deployed agent to get there.
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">🔺 Landmine: "Reco needs you to already have SIEM/XDR" <span class="badge badge-landmine">Landmine</span></div>
+    <div class="rebuttal" style="margin-top:0;">
+      <span class="label">Defuse it</span>
+      This is projection. Obsidian itself requires SIEM or DLP to cover data governance and advanced correlation — their own competitive pages acknowledge this. Reco integrates with existing SIEM/SOAR/XDR to enhance them, not because we depend on them. We deliver value day one without any additional tooling.
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">🔺 Landmine: "Reco's AI governance is just discovery, not enforcement" <span class="badge badge-landmine">Landmine</span></div>
+    <div class="rebuttal" style="margin-top:0;">
+      <span class="label">Defuse it</span>
+      Discovery without governance is useless — but so is governance without discovery. Obsidian can only govern AI tools the browser extension can see. Reco's identity-layer discovery covers AI tools accessed via API, OAuth, SaaS-to-SaaS connections, and direct logins — the full shadow AI attack surface. Then Reco's policy engine enforces controls. You can't enforce what you can't see, and we see more.
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">🔺 Landmine: "Obsidian is used by the leading IR firms — they must be better at threat detection" <span class="badge badge-landmine">Landmine</span></div>
+    <div class="rebuttal" style="margin-top:0;">
+      <span class="label">Defuse it</span>
+      IR firms use Obsidian for forensics and kill-chain reconstruction <em>after</em> a breach. That's a different use case than proactive SaaS security. Reco is designed to prevent the breach — through posture management, shadow AI/SaaS governance, and identity risk reduction before an attacker gets in. GuidePoint, one of those IR firms, is also a Reco channel partner. They use both tools for different jobs.
+    </div>
+  </div>
+</div>
+
+<!-- ============================== TRAPS ============================== -->
+<div class="page" id="page-traps">
+  <div class="header-banner">
+    <div class="banner-left">
+      <h1>Traps to <span>Set</span></h1>
+      <div class="sub">Discovery questions that expose Obsidian's gaps — use in the room</div>
+    </div>
+  </div>
+
+  <div class="section-title">Questions that put Obsidian on defense</div>
+
+  <div class="card">
+    <div class="card-title">On Shadow AI Coverage <span class="badge badge-win">High Impact</span></div>
+    <ul class="clean">
+      <li>"What happens when an employee uses a shadow AI tool on their iPhone, personal laptop, or Firefox browser — does your extension see that?" <em style="color:var(--muted)">(Obsidian's browser ext is Chrome-primary — this exposes the gap)</em></li>
+      <li>"How many AI tools has Obsidian discovered in our environment in the last 90 days that bypassed your approved list?" <em style="color:var(--muted)">(If they can't answer without an extension deployed on every device, the gap is real)</em></li>
+      <li>"Can you show me which AI tools our employees have connected via OAuth that weren't sanctioned by IT?" <em style="color:var(--muted)">(This is Reco's home turf)</em></li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <div class="card-title">On the Browser Extension Risk <span class="badge badge-win">High Impact</span></div>
+    <ul class="clean">
+      <li>"What's your policy on browser extensions as third-party software — do you put them through the same vendor risk review as SaaS apps?" <em style="color:var(--muted)">(Obsidian's own research calls for this — it's ironic that their product IS a browser extension)</em></li>
+      <li>"Obsidian published a report in January 2026 about malicious Chrome extensions stealing API keys at scale. How does their security team feel about deploying a Chrome extension to every managed device?" </li>
+      <li>"Who owns the extension's update cycle? What happens if Obsidian's extension is compromised the way the malicious ChatGPT extensions were?"</li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <div class="card-title">On Integration Coverage <span class="badge badge-win">Medium Impact</span></div>
+    <ul class="clean">
+      <li>"How long does it take Obsidian to add a new SaaS app to their coverage? Is there a committed SLA?" <em style="color:var(--muted)">(Reco turns integrations in days; Obsidian has no SLA)</em></li>
+      <li>"We use [specific app]. Is that in Obsidian's coverage today, or on their roadmap with a delivery date?"</li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <div class="card-title">On False Positives <span class="badge badge-win">Medium Impact</span></div>
+    <ul class="clean">
+      <li>"How do you handle alerts for federated apps — do they create noise in your SOC queue?" <em style="color:var(--muted)">(Obsidian can't distinguish federated apps → known FP source)</em></li>
+      <li>"What's your alert-to-action ratio in your current ITDR tools? How does Obsidian's alert volume compare?"</li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <div class="card-title">On Total Cost of Ownership <span class="badge badge-win">Closing Impact</span></div>
+    <ul class="clean">
+      <li>"Does Obsidian replace your SIEM/DLP needs, or do you still need those running alongside?" <em style="color:var(--muted)">(Their own competitive content admits they need SIEM/DLP for full coverage)</em></li>
+      <li>"What's the total headcount needed to manage the extension rollout and maintenance across 5,000 endpoints vs. a zero-agent SaaS platform?"</li>
+    </ul>
+  </div>
+</div>
+
+<!-- ============================== TERRITORY INTEL ============================== -->
+<div class="page" id="page-intel">
+  <div class="header-banner">
+    <div class="banner-left">
+      <h1>Territory <span>Intel</span></h1>
+      <div class="sub">Account-specific Obsidian exposure in your patch</div>
+    </div>
+  </div>
+
+  <div class="conflict-box">
+    <div class="conflict-head">
+      ⚠ HealthEquity (Sunil Seshadri) — Board Conflict
+      <span class="redpill">Critical</span>
+    </div>
+    <ul class="clean">
+      <li><strong>Sunil Seshadri, EVP/CSO at HealthEquity, is a sitting Board Director at Obsidian Security.</strong> This is documented publicly — he announced joining the Obsidian board in 2024 and continues in that role.</li>
+      <li>He is actively quoted in Obsidian press releases (September 2025 AI Agent Defense announcement) as a board member providing strategic guidance.</li>
+      <li><strong>Practical implication:</strong> A competitive evaluation against Obsidian at HealthEquity will be structurally compromised. Seshadri has a financial/advisory interest in Obsidian's success.</li>
+      <li><strong>Your play:</strong> Do not lead with Reco at the CISO level here. Seek a path through the security team below Seshadri, through a channel partner with HealthEquity relationships, or escalate to Ofer for a board/executive bypass conversation. Frame it as "independent security assessment" not "replace what the CISO is already connected to."</li>
+      <li><em style="color:var(--muted)">Also note: Seshadri is an LP at Greylock and Ballistic Ventures — Greylock is also an Obsidian investor. The alignment runs deep.</em></li>
+    </ul>
+  </div>
+
+  <div class="section-title">General territory exposure signals</div>
+
+  <div class="two-col">
+    <div class="card">
+      <div class="card-title">Obsidian's Channel Push <span class="badge badge-risk">Watch</span></div>
+      <ul class="clean red">
+        <li>Obsidian announced <strong>100% channel commitment</strong> in late 2024 — they are actively building VAR/MSSP relationships in your territory.</li>
+        <li>GuidePoint is listed as an Obsidian IR partner — same firm you have a relationship with (Paul Keener, Field CISO NV).</li>
+        <li>CrowdStrike partnership gives them a Falcon ecosystem wedge into accounts already running Falcon.</li>
+        <li>SentinelOne partnership extends their endpoint+SaaS story for SentinelOne shops.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <div class="card-title">Reco Channel Advantages <span class="badge badge-win">Leverage</span></div>
+      <ul class="clean">
+        <li>GuidePoint, Optiv, Trace3 are Reco partners AND do Obsidian IR — position Reco as the proactive layer that reduces the IR engagements they charge for.</li>
+        <li>VLCM (Philip Kemp) in Utah — no conflicting Obsidian relationship established; strong Reco opportunity.</li>
+        <li>Healthcare vertical: Wellstar Health reference is a direct credibility asset for Intermountain Health and DaVita conversations where Obsidian has no comparable reference.</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="intel-box">
+    <div class="intel-head">📊 Stats to use when Obsidian has already been in the room</div>
+    <div class="stat-row">
+      <div class="stat-chip"><div class="num">91%</div><div class="lbl">of AI tools are unmanaged — Reco's 2025 data</div></div>
+      <div class="stat-chip"><div class="num">400+</div><div class="lbl">days average shadow AI persistence in enterprise</div></div>
+      <div class="stat-chip"><div class="num">8.5%</div><div class="lbl">of AI prompts involve sensitive data</div></div>
+      <div class="stat-chip"><div class="num">$670K</div><div class="lbl">added breach cost from unmanaged AI (IBM 2025)</div></div>
+    </div>
+    <p style="font-size:12.5px; color:var(--muted);">These stats hit differently after Obsidian has been in the room pitching ITDR. They've talked about what happens <em>during</em> a breach. You're talking about the 400+ days of shadow AI exposure that <em>preceded</em> it.</p>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Accounts Where Obsidian Has Likely Been — and How to Counter</div>
+    <ul class="clean">
+      <li><strong>MGM Resorts (Bryan Green, new CISO):</strong> Green is new and doing full stack assessment. Obsidian's ITDR/SOC story fits MGM's incident history. Counter with: shadow AI sprawl in gaming/hospitality is rampant, Reco's identity governance addresses the non-human identities (agents, bots) that Obsidian's extension can't govern.</li>
+      <li><strong>DaVita (Madhu Narasimhan):</strong> Healthcare = HIPAA + PHI sensitivity. Reco's agentless approach and regulated-industry references (Wellstar, BHG) are directly relevant. Obsidian's browser extension in a clinical environment is a hard sell to privacy teams.</li>
+      <li><strong>Zions Bancorporation (David Stirling):</strong> Financial services = strict vendor risk mgmt. Push the agentless angle hard — browser extension on banking endpoints will face procurement resistance. Reco's integration-level approach is safer by design.</li>
+      <li><strong>Qualtrics (Assaf Keren):</strong> Keren's own shadow AI framing is the hook — he's already thinking about it. Obsidian will pitch ITDR. Reco pitches full SaaS lifecycle. Ofer intro path still the strongest move here.</li>
+    </ul>
+  </div>
+</div>
+
+<script>
+function showPage(id) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.getElementById('page-' + id).classList.add('active');
+  event.target.classList.add('active');
+}
+</script>
+</body>
+</html>
